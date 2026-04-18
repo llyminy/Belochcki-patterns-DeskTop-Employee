@@ -1,58 +1,55 @@
 import { useEffect, useState } from "react";
-import { Box, Typography, TextField } from "@mui/material";
+import { Box, Typography, TextField, Paper, Divider } from "@mui/material";
 import { useParams } from "react-router-dom";
-import { userUseCase } from "../../useCases/UserUseCase";
+
+import { apiRequest } from "../../shared/api/ApiClient";
+import { SERVICES } from "../../types/Services";
+
 import type { User } from "../../types/User";
 
 export default function UserDetailPage() {
-  const { type, id } = useParams<{
-    type: "clients" | "employees";
-    id: string;
-  }>();
+  const { type, id } = useParams<{ type: "clients" | "employees"; id: string }>();
 
   const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
 
   useEffect(() => {
-    const fetchUser = async () => {
-      if (!type || !id) {
-        setError("Invalid params");
-        setLoading(false);
-        return;
-      }
-
-      setLoading(true);
-      setError("");
-
+    const load = async () => {
       try {
-        const data = await userUseCase.getUserById(type, id);
+        if (!type || !id) return;
+
+        const data = await apiRequest<User>(
+          SERVICES.CORE,
+          `/users/${type}/${id}`
+        );
+
         setUser(data);
-      } catch (err: any) {
-        setError(err);
-      } finally {
-        setLoading(false);
+      } catch (err) {
+        console.error(err);
       }
     };
 
-    fetchUser();
+    load();
   }, [type, id]);
 
-  if (loading) return <Typography>Loading...</Typography>;
-  if (error) return <Typography color="error">{error}</Typography>;
-  if (!user) return <Typography>No user data</Typography>;
-
   return (
-    <Box sx={{ p: 3, maxWidth: 400 }}>
-      <Typography variant="h4" sx={{ mb: 2 }}>
-        {type === "clients" ? "Детали клиента" : "Делати сотрудника"}
-      </Typography>
+    <Box sx={{ maxWidth: 900, mx: "auto", p: 3 }}>
+      <Paper sx={{ p: 3 }}>
+        <Typography variant="h5">Детали пользователя</Typography>
 
-      <TextField label="ID" value={user.id} fullWidth sx={{ mb: 2 }} InputProps={{ readOnly: true }} />
-      <TextField label="Имя" value={user.name} fullWidth sx={{ mb: 2 }} InputProps={{ readOnly: true }} />
-      <TextField label="Логин" value={user.login} fullWidth sx={{ mb: 2 }} InputProps={{ readOnly: true }} />
-      <TextField label="Статус" value={user.status} fullWidth sx={{ mb: 2 }} InputProps={{ readOnly: true }} />
-      <TextField label="Кредитный рейтинг" value={user.creditRating} fullWidth sx={{ mb: 2 }} InputProps={{ readOnly: true }} />
+        <Divider sx={{ my: 2 }} />
+
+        {!user ? (
+          <Typography>Loading...</Typography>
+        ) : (
+          <>
+            <TextField fullWidth sx={{ mb: 2 }} value={user.id} label="ID" InputProps={{ readOnly: true }} />
+            <TextField fullWidth sx={{ mb: 2 }} value={user.name} label="Имя" InputProps={{ readOnly: true }} />
+            <TextField fullWidth sx={{ mb: 2 }} value={user.login} label="Логин" InputProps={{ readOnly: true }} />
+            <TextField fullWidth sx={{ mb: 2 }} value={user.status} label="Статус" InputProps={{ readOnly: true }} />
+            <TextField fullWidth sx={{ mb: 2 }} value={user.creditRating} label="Кредитный рейтинг" InputProps={{ readOnly: true }} />
+          </>
+        )}
+      </Paper>
     </Box>
   );
 }

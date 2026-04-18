@@ -1,16 +1,43 @@
 import { useEffect, useState } from "react";
 import { Box, Typography } from "@mui/material";
 import DataTable from "../../entities/DataTable";
-import { creditUseCase } from "../../useCases/CreditUseCase";
 import { useNavigate } from "react-router-dom";
 import type { ClientCredit } from "../../types/Credit";
+
+import { apiRequest } from "../../shared/api/ApiClient";
+import { SERVICES } from "../../types/Services";
 
 export default function CreditsPage() {
   const [data, setData] = useState<ClientCredit[]>([]);
   const navigate = useNavigate();
 
   useEffect(() => {
-    creditUseCase.getCredits().then(setData);
+    const load = async () => {
+      try {
+        const result = await apiRequest<ClientCredit[]>(
+          SERVICES.CREDITS,
+          `/credits`
+        );
+
+        setData(result);
+      } catch (err: any) {
+        const status = err?.status;
+
+        if (status === 401) {
+          navigate("/login");
+          return;
+        }
+
+        if (status === 503) {
+          console.warn("CREDITS circuit open");
+          return;
+        }
+
+        console.error("CreditsPage error:", err);
+      }
+    };
+
+    load();
   }, []);
 
   const columns = [

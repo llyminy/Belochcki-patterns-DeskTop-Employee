@@ -1,112 +1,85 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, Link, useParams } from "react-router-dom";
-import { Box, Grid, Typography} from "@mui/material";
+import { Box, Grid, Typography, Paper, Divider } from "@mui/material";
 
 import type { Account } from "../../shared/api/account/accounts";
-import { fetchDebitAccount } from "../../shared/api/account/accounts";
+import type { AccountOperation } from "../../shared/api/account/accountOperations";
+
+import { apiRequest } from "../../shared/api/ApiClient";
+import { SERVICES } from "../../types/Services";
+
 import { AccountCard } from "../../entities/account/accountCard";
-
-
-import type {AccountOperation} from "../../shared/api/account/accountOperations"
-import { fetchDebitAccountOperations } from "../../shared/api/account/accountOperations";
-import { connectAccountOperationsWs } from "../../shared/api/ws/accountOperationsWs";
 import { AccountOperationsList } from "../../entities/account/accountOperationsList";
 
 export const DebitAccountPage = () => {
   const [debitAccount, setDebitAccount] = useState<Account | null>(null);
   const [operations, setOperations] = useState<AccountOperation[]>([]);
 
-  const accountID = useParams().accountId;
-  const clientID = useParams().clientId;
-  localStorage.setItem("clientID", clientID);
+  const { accountId, clientId } = useParams();
   const navigate = useNavigate();
 
   const loadDebitAccount = useCallback(async () => {
     try {
-      if (!accountID) return;
-      const data: Account = await fetchDebitAccount(accountID);
+      if (!accountId) return;
+
+      const data = await apiRequest<Account>(
+        SERVICES.CORE,
+        `/accounts/debit/${accountId}`
+      );
+
       setDebitAccount(data);
     } catch (err: any) {
-      const status = err.response?.status;
-      if (status === 401) navigate("/login");
-      //else if (status === 500) navigate("/error-500");
-      else console.error("Ошибка при загрузке счёта", err);
+      if (err?.status === 401) navigate("/login");
+      else console.error("Debit account error:", err);
     }
-  }, [accountID, navigate]);
+  }, [accountId, navigate]);
 
   const loadOperations = useCallback(async () => {
     try {
-      if (!accountID) return;
-      const data = await fetchDebitAccountOperations(accountID, 1, 20);
-      setOperations(data.content);
-    } catch (err: any) {
-      const status = err.response?.status;
-      if (status === 401) navigate("/login");
-      //else if (status === 500) navigate("/error-500");
-      else console.error("Ошибка при загрузке операций", err);
-    }
-  }, [accountID, navigate]);
+      if (!accountId) return;
 
-  const reloadPageData = useCallback(async () => {
+      const data = await apiRequest<{ content: AccountOperation[] }>(
+        SERVICES.CORE,
+        `/accounts/debit/${accountId}/operations?page=1&size=20`
+      );
+
+      setOperations(data?.content ?? []);
+    } catch (err: any) {
+      if (err?.status === 401) navigate("/login");
+      else console.error("Operations error:", err);
+    }
+  }, [accountId, navigate]);
+
+  const reload = useCallback(async () => {
     await Promise.all([loadDebitAccount(), loadOperations()]);
   }, [loadDebitAccount, loadOperations]);
 
   useEffect(() => {
-    reloadPageData();
-  }, [reloadPageData]);
-
-  useEffect(() => {
-    if (!accountID) return;
-
-    const disconnect = connectAccountOperationsWs({
-      accountId: accountID,
-      onInvalidated: () => {
-        loadOperations();
-      },
-      onError: (message) => {
-        console.error("WS error:", message);
-      },
-    });
-
-    return () => {
-      disconnect();
-    };
-  }, [accountID, loadOperations]);
+    reload();
+  }, [reload]);
 
   return (
-    <Box
-      sx={{
-        display: "flex",
-        gap: 2,
-        alignItems: "center",
-        flexDirection: "column",
-        width: "70%",
-      }}
-    >
-      <Link to={`/accounts`}>← Вернутся к всем счетам</Link>
+    <Box sx={{ maxWidth: 1400, mx: "auto", p: 3 }}>
+      <Paper sx={{ p: 3 }}>
+        <Typography>
+          <Link to="/accounts">← Вернуться ко всем счетам</Link>
+        </Typography>
 
-      <Box sx={{ p: 4, display: "flex", flexDirection: "row", width: "100%" }}>
-        <Grid container spacing={4} sx={{ width: "100%" }}>
-          <Grid size={{ xs: 12, md: 9 }}>
-            <Box sx={{ display: "flex", flexDirection: "column", minHeight: 600 }}>
-              <Box sx={{ flex: 1 }}>
-                {!debitAccount ? (
-                  <Typography variant="body1" sx={{ textAlign: "center", mt: 4 }}>
-                    Загрузка...
-                  </Typography>
-                ) : (
-                  <>
-                    <AccountCard account={debitAccount} />
-                    <AccountOperationsList operations={operations} />
-                  </>
-                )}
-              </Box>
+        <Divider sx={{ my: 2 }} />
 
-              
-            </Box>
+        <Grid container spacing={3}>
+          <Grid item xs={12} md={8}>
+            {!debitAccount ? (
+              <Typography>Загрузка...</Typography>
+            ) : (
+              <>
+                <AccountCard account={debitAccount} />
+                <AccountOperationsList operations={operations} />
+              </>
+            )}
           </Grid>
         </Grid>
-      </Box>
+      </Paper>
     </Box>
   );
 };
