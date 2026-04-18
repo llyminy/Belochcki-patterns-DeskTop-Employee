@@ -44,15 +44,19 @@ export default function ManagementPage() {
         await apiRequest(
           SERVICES.CORE,
           `/users/${type}`,
-          "POST",
-          user
+          {
+            method: "POST",
+            body: user,
+          }
         );
       } else {
         await apiRequest(
           SERVICES.CORE,
           `/users/${type}/${user.id}`,
-          "PUT",
-          user
+          {
+            method: "PUT",
+            body: user,
+          }
         );
       }
 
@@ -70,9 +74,8 @@ export default function ManagementPage() {
         <Typography variant="h5">Управление</Typography>
 
         <Divider sx={{ my: 2 }} />
-
-        <Grid container spacing={2}>
-          <Grid item>
+          <Grid container spacing={2}>
+            <Grid size={{ xs: 12, lg: 8 }}>
             <TextField
               select
               value={type}
@@ -83,7 +86,7 @@ export default function ManagementPage() {
             </TextField>
           </Grid>
 
-          <Grid item>
+            <Grid size={{ xs: 12, lg: 8 }}>
             <TextField
               label="Поиск"
               value={search}
@@ -91,7 +94,7 @@ export default function ManagementPage() {
             />
           </Grid>
 
-          <Grid item>
+          <Grid size={{ xs: 12, lg: 8 }}>
             <Button variant="contained" onClick={() => setCreating(true)}>
               Создать
             </Button>
@@ -122,7 +125,7 @@ export default function ManagementPage() {
             { field: "creditRating", label: "Кредитный рейтинг" }
           ]}
           onDelete={(id: string) =>
-            apiRequest(SERVICES.CORE, `/users/${type}/${id}`, "DELETE").then(load)
+            apiRequest(SERVICES.CORE, `/users/${type}/${id}`, {method: "DELETE",}).then(load)
           }
           onRowClick={(user: any) =>
             navigate(`/user/${type}/${user.id}`)

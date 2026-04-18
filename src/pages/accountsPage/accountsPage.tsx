@@ -72,8 +72,7 @@ export const AccountsPage = () => {
   return (
     <Box sx={{ maxWidth: 1400, mx: "auto", p: 3 }}>
       <Grid container spacing={3}>
-
-        <Grid item xs={12} lg={8}>
+        <Grid size={{ xs: 12, lg: 8 }}>
           <Paper sx={{ p: 3 }}>
             <Typography variant="h5">Дебетовые счета</Typography>
             <Divider sx={{ my: 2 }} />
@@ -90,7 +89,7 @@ export const AccountsPage = () => {
           </Paper>
         </Grid>
 
-        <Grid item xs={12} lg={4}>
+        <Grid size={{ xs: 12, lg: 8 }}>
           <Paper sx={{ p: 3 }}>
             <Typography variant="h5">Кредитные счета</Typography>
 

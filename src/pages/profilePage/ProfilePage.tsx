@@ -36,8 +36,10 @@ export const ProfilePage = () => {
     const data = await apiRequest<EmployeeProfile>(
       SERVICES.CORE,
       "/profile",
-      "PUT",
-      dto
+      {
+        method: "PUT",
+        body: dto,
+      }
     );
 
     setProfile(data);
